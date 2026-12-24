@@ -61,17 +61,6 @@ def waves(d, per, t0, big=1.0):
     return b
 
 
-def crickets(d, n=5):
-    b = np.zeros((2, int(d * SR)))
-    t = np.arange(b.shape[1]) / SR
-    for i in range(n):
-        f, rate, puls, ph = 3900 + 230 * i + 60 * R.random(), 1.5 + .7 * R.random(), 26 + 5 * R.random(), R.random()
-        c = (t * rate + ph) % 1 / rate                      # position dans le cri
-        env = (c < 4 / puls) * np.maximum(0, np.sin(np.pi * ((c * puls) % 1))) ** 1.5
-        b += pan(np.sin(2 * np.pi * f * t + .4 * np.sin(2 * np.pi * 7 * t)) * env * (.45 + .55 * R.random()), -0.9 + 1.8 * i / (n - 1))
-    return b / b.std()
-
-
 def owl():
     b = np.zeros((2, int(2.0 * SR)))
     for t0, d, f0 in ((0, .42, 372), (.72, .16, 350), (.95, .62, 366)):
@@ -95,17 +84,6 @@ def gull(p, n, f0):
     return echo(b, 1.0, .35)
 
 
-def grains(d, n, lo, hi, shape):
-    """Poussière ou sable : des milliers de petits grains."""
-    b = np.zeros((2, int((d + .1) * SR)))
-    src = noise(4, lo, hi, 0)
-    for t in np.sort(shape(R.random(n))) * d:
-        m = int(SR * (.003 + .012 * R.random()))
-        j = R.integers(0, src.shape[1] - m)
-        put(b, src[:, j:j + m] * np.exp(-np.arange(m) / m * 5) * pan(np.ones(m), R.random() * 1.6 - .8), t, R.random() ** 2)
-    return b
-
-
 def wind(d, f=500):
     return noise(d, f * .5, f * 1.6, .8) * slow(d, 1.3, .25)
 
@@ -124,11 +102,9 @@ def scene(i, build, level):
 
 
 def s0(d):
-    b = waves(d, 2.9, .5, .7) * .8
-    put(b, grains(1.5, 2600, 2500, 9000, lambda r: r ** 1.3), 2.0, 1.5)          # la Lune part en poussière
-    return b
+    return waves(d, 2.9, .5, .7) * .8
 def s1(d):
-    b = crickets(d) * .50 + wind(d, 420) * .75
+    b = wind(d, 420) * .9
     put(b, owl(), 2.55, 1.5)
     return b
 def s2(d):
@@ -136,18 +112,13 @@ def s2(d):
     put(b, gull(-.5, 4, 1050), .15, .75); put(b, gull(.6, 3, 1180), 3.0, .6); put(b, gull(-.2, 2, 980), 4.75, .4)
     return b
 def s3(d):
-    b = waves(d, 2.2, .35, 1.1)
-    for k in np.arange(.1, d - .2, .2856):                                            # pattes des tortues dans le sable
-        put(b, grains(.16, 130, 1200, 5200, lambda r: r), k, 1.1)
-    return b
+    return waves(d, 2.2, .35, 1.1)
 def s4(d):
     t = np.arange(int(d * SR)) / SR
     tilt = np.exp(-((t - 3.2) / .75) ** 2)
     return noise(d, 130, 420) * (.55 + .2 * slow(d, 1)) + noise(d, 120, 600) * tilt * 1.5 + wind(d, 900) * .22  # la Terre qui bascule
 def s5(d):
-    b = crickets(d) * .45 + wind(d, 420) * .7
-    put(b, grains(1.0, 1700, 2500, 9000, lambda r: r ** .8), d - X - 1.15, 1.3)      # la Lune revient
-    return b
+    return wind(d, 420) * .9
 
 
 OUT = np.zeros((2, int(C[-1] * SR)))
