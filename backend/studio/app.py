@@ -1,3 +1,4 @@
+import html
 import json
 import logging
 import os
@@ -10,10 +11,10 @@ from typing import Literal
 from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import config, library, seed, sources, stats
+from . import config, library, seed, sender, sources, stats
 from . import db as D
 from . import posts as P
 from . import timeutil as T
@@ -101,6 +102,7 @@ def bootstrap(c: Ctx = C):
         a["key_present"] = None if a["network"] == "tiktok" else bool(config.secret(
             "YOUTUBE_API_KEY" if a["network"] == "youtube" else config.ig_token_name(a["handle"])))
         a["key_name"] = {"youtube": "YOUTUBE_API_KEY", "instagram": config.ig_token_name(a["handle"])}.get(a["network"])
+        a["upload_ready"] = sender.upload_ready(a["network"], a["handle"])
     pb = all_problems(c)
     return {"mode": c.mode, "timezone": c.tz, "projects": D.rows(c.db, "SELECT * FROM projects ORDER BY name"),
             "accounts": accs, "posting_enabled": bool(D.get_setting(c.db, "posting_enabled")),
@@ -222,6 +224,44 @@ class StatusIn(BaseModel):
 @app.post("/api/targets/{tid}/status")
 def status(tid: int, d: StatusIn, c: Ctx = C):
     P.set_status(c.db, c.mode, tid, d.status, d.url)
+    return {}
+
+
+class PostingIn(BaseModel):
+    enabled: bool
+    confirm: bool = False
+
+
+@app.post("/api/posting")
+def posting(d: PostingIn, c: Ctx = C):
+    c.real_only()
+    if d.enabled and not d.confirm:
+        raise Refused("Confirmez l'activation.", 422)
+    D.set_setting(c.db, "posting_enabled", d.enabled)
+    return {}
+
+
+@app.post("/api/targets/{tid}/prepare-send")
+def prepare_send(tid: int, c: Ctx = C):
+    return sender.prepare(c.db, c.mode, tid)
+
+
+class SendIn(BaseModel):
+    nonce: str
+    made_for_kids: bool
+
+
+@app.post("/api/targets/{tid}/send")
+def send(tid: int, d: SendIn, c: Ctx = C):
+    sender.send(c.db, c.mode, tid, d.nonce, d.made_for_kids)
+    return {}
+
+
+@app.post("/api/accounts/{aid}/youtube-connect")
+def youtube_connect(aid: int, c: Ctx = C):
+    c.real_only()
+    a = P.need(D.one(c.db, "SELECT * FROM accounts WHERE id=? AND network='youtube'", (aid,)), "Compte YouTube")
+    webbrowser.open(sender.connect_url(a["handle"]))
     return {}
 
 
@@ -499,7 +539,11 @@ def unknown(rest: str):
 
 
 @app.get("/{path:path}")
-def front(path: str):
+def front(path: str, request: Request):
+    if not path and "state" in request.query_params:  # retour de Google après l'autorisation YouTube
+        msg = sender.callback(request.query_params["state"], request.query_params.get("code"))
+        return HTMLResponse(f"<!doctype html><html lang=fr><meta charset=utf-8><title>Studio</title>"
+                            f"<body style='font:16px system-ui;margin:15vh auto;max-width:32em'>{html.escape(msg)}")
     p = (config.DIST / path).resolve()
     if path and p.is_file() and p.is_relative_to(config.DIST.resolve()):
         return FileResponse(p)

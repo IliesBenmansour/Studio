@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, CAPMAX, drop, FORMAT, LANG, local, mode, NET, qc, refresh, store, useBoot, useGet, type Item, type Media, type Post, type Target } from '../api'
 import { useFilters } from '../filters'
-import { OnlineFlow, ScheduleFlow, useCopy } from '../Flow'
+import { OnlineFlow, ScheduleFlow, SendFlow, useCopy } from '../Flow'
 import { NoMusic, Player, Upload } from '../media'
 import { Badge, Button, cx, Field, Loading, Modal, Page, Segments, Select, Thumb, useRun, useUI, Who } from '../ui'
 
@@ -19,7 +19,7 @@ const readSpare = (id: number | null): Draft | null => { try { return JSON.parse
 export default function Composer() {
   const { id } = useParams(), [qs] = useSearchParams(), nav = useNavigate(), boot = useBoot(), run = useRun(), { ask } = useUI(), copy = useCopy(), { f } = useFilters()
   const [post, setPost] = useState<Post | null>(null), [d, setD] = useState<Draft | null>(null), [state, setState] = useState<'saved' | 'saving' | 'error' | 'new'>('new'), [error, setError] = useState('')
-  const [view, setView] = useState(0), [picker, setPicker] = useState(false), [flow, setFlow] = useState<{ k: 'schedule' | 'online'; t: Target } | null>(null)
+  const [view, setView] = useState(0), [picker, setPicker] = useState(false), [flow, setFlow] = useState<{ k: 'schedule' | 'online' | 'send'; t: Target } | null>(null)
   const cur = useRef<{ id: number | null; d: Draft | null; dirty: boolean; chain: Promise<void> }>({ id: null, d: null, dirty: false, chain: Promise.resolve() })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -69,6 +69,8 @@ export default function Composer() {
     addEventListener('pagehide', h); return () => { removeEventListener('pagehide', h); h() }
   }, []) // eslint-disable-line
   const reload = async () => { if (cur.current.id) { const p = await api<Post>(`/posts/${cur.current.id}`); setPost(p); refresh() } }
+  const sending = !!post?.targets.some(t => t.status === 'sending')
+  useEffect(() => { if (!sending) return; const h = setInterval(() => reload().catch(() => {}), 4000); return () => clearInterval(h) }, [sending]) // eslint-disable-line
   const act = (fn: () => Promise<unknown>, ok?: string) => run(async () => { await flush(); await fn(); await reload() }, ok)
 
   if (!d) return error ? <Loading error={new Error(error)} retry={() => nav('/')} /> : <Loading />
@@ -79,7 +81,7 @@ export default function Composer() {
   const setCap = (aid: number, c: string | null) => edit({ targets: d.targets.map(t => t.account_id === aid ? { ...t, caption: c } : t) })
   const item = (t: Target): Item => ({ ...t, post_id: post!.id, caption: cap(t.account_id), title: d.title, format: d.format, language: d.language, media_id: d.media_id, ai_content: Number(d.ai_content), project_id: d.project_id!, thumb: null, kind: null, no_music: 1 })
 
-  return <Page title={d.title || 'Nouvelle publication'} sub={<span aria-live="polite" className={cx(state === 'error' && 'text-bad')}>{{ new: "S'enregistre dès que vous écrivez", saving: 'Enregistrement…', saved: 'Brouillon enregistré', error: `Non enregistré : ${error}` }[state]}</span>}
+  return <Page title={d.title || 'Nouvelle publication'} sub={<span aria-live="polite" className={cx(state === 'error' && 'text-bad')}>{{ new: "S'enregistre dès que vous écrivez", saving: 'Enregistrement…', saved: 'Enregistré', error: `Non enregistré : ${error}` }[state]}</span>}
     actions={post && <Button kind="ghost" icon={<Trash2 size={15} />} onClick={async () => { if (await ask({ title: 'Supprimer cette publication ?', body: 'Le texte et les dates seront effacés. Le fichier reste dans la bibliothèque.', yes: 'Supprimer', danger: true }) && await run(() => { cur.current.dirty = false; drop(spare(post.id)); return api(`/posts/${post.id}`, 'DELETE') }, 'Supprimée')) { refresh(); nav('/calendrier') } }}>Supprimer</Button>}>
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]"><div className="min-w-0 space-y-8">
       <section><h2 className="mb-2">Vidéo ou diaporama</h2>
@@ -99,9 +101,11 @@ export default function Composer() {
                 <div className="mt-1 flex justify-between text-[12.5px] text-mut"><button type="button" disabled={fixed} className="hover:text-ink" onClick={() => setCap(a.id, null)}>Revenir à la légende commune</button><span className={cx('num', over && 'text-bad')}>{x.caption.length} / {CAPMAX[a.network]}</span></div></div>
                 : (!fixed || over) && <div className="flex items-center gap-4 text-[13px]">{!fixed && <button type="button" className="text-acc hover:underline" onClick={() => setCap(a.id, d.caption)}>Personnaliser la légende</button>}{over && <span className="text-bad">Légende trop longue pour {NET[a.network]}</span>}</div>}
               {t && <When t={t} ok={ok} act={act} hasMedia={!!media} />}
+              {t?.send_error && <p className="text-[13px] text-bad">{t.send_error}</p>}
               {t && <div className="flex flex-wrap gap-2">
                 {t.status === 'draft' && <Button kind="main" disabled={!ok || over} title={!ok ? 'Cochez d\'abord « Sans musique »' : undefined} icon={<Check size={14} />} onClick={() => act(() => api(`/targets/${t.id}/status`, 'POST', { status: 'ready' }), 'Prête')}>Marquer comme prête</Button>}
                 {t.status === 'ready' && t.scheduled_at && new Date(t.scheduled_at) > new Date() && <Button kind="main" onClick={() => flush().then(() => setFlow({ k: 'schedule', t }), () => {})}>Programmer sur {NET[a.network]}</Button>}
+                {t.status === 'ready' && boot.posting_enabled && a.upload_ready && <Button onClick={() => flush().then(() => setFlow({ k: 'send', t }), () => {})}>{a.network === 'youtube' ? 'Envoyer automatiquement' : 'Publier automatiquement'}</Button>}
                 {(t.status === 'scheduled' || t.status === 'ready') && <Button onClick={() => setFlow({ k: 'online', t })}>C'est en ligne</Button>}
                 {(t.status === 'ready' || t.status === 'scheduled') && <Button kind="ghost" onClick={async () => { if (t.status === 'ready' || await ask({ title: 'Repasser en brouillon ?', yes: 'Repasser en brouillon', body: `Studio ne peut pas annuler la programmation sur ${NET[a.network]}. Annulez-la d'abord là-bas.` })) act(() => api(`/targets/${t.id}/status`, 'POST', { status: 'draft' })) }}>Repasser en brouillon</Button>}</div>}</div>}</li> })}
           {boot.accounts.length === 0 && <li className="p-5 text-mut">Ajoutez d'abord un compte dans les réglages.</li>}</ul></section>
@@ -120,6 +124,7 @@ export default function Composer() {
           {shown?.network === 'youtube' && <p className="mt-0.5 line-clamp-2 text-[13px]">{d.title}</p>}{shown?.network !== 'youtube' && <p className="mt-0.5 line-clamp-4 whitespace-pre-wrap break-words text-[12.5px] leading-snug text-white/90">{shown ? cap(shown.id) : d.caption}</p>}</div></div></div>
       <p className="mt-3 text-center text-[12.5px] text-mut">Aperçu approximatif</p>{shown && <div className="mt-2 flex justify-center"><Button kind="ghost" icon={<Copy size={14} />} onClick={() => copy(cap(shown.id))}>Copier la légende</Button></div>}</aside></div>
     {picker && <Picker onClose={() => setPicker(false)} onPick={m => { setPicker(false); edit({ media_id: m.id, format: m.format }, true) }} />}
+    {flow?.k === 'send' && <SendFlow id={flow.t.id} onClose={() => { setFlow(null); reload() }} />}
     {flow?.k === 'schedule' && <ScheduleFlow t={item(flow.t)} onClose={() => { setFlow(null); reload() }} />}{flow?.k === 'online' && <OnlineFlow t={flow.t} onClose={() => { setFlow(null); reload() }} />}
   </Page>
 }

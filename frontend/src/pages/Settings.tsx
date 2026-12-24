@@ -3,8 +3,10 @@ import { useRef, useState, type ReactNode } from 'react'
 import { api, DAYS, dayTime, FORMAT, LANG, mode, NET, plural, refresh, setMode, useBoot, type Account, type Network, type Slot } from '../api'
 import { Button, Empty, Field, Modal, Page, Panel, Section, Select, useRun, useUI, Who } from '../ui'
 
+type GuideKey = 'youtube' | 'instagram' | 'send'
+
 export default function Settings() {
-  const b = useBoot(), run = useRun(), { ask } = useUI(), [edit, setEdit] = useState<Account | 'new' | null>(null), [manual, setManual] = useState<Account | null>(null), [guide, setGuide] = useState<'youtube' | 'instagram' | null>(null), [name, setName] = useState(''), [busy, setBusy] = useState(0)
+  const b = useBoot(), run = useRun(), { ask } = useUI(), [edit, setEdit] = useState<Account | 'new' | null>(null), [manual, setManual] = useState<Account | null>(null), [guide, setGuide] = useState<GuideKey | null>(null), [name, setName] = useState(''), [busy, setBusy] = useState(0)
   const read = async (a: Account) => {
     if (a.network === 'tiktok' && !await ask({ title: `Lire @${a.handle} sur TikTok ?`, yes: 'Lire maintenant', body: "Une seule demande, sans connexion, sur les chiffres publics. C'est le seul passage du jour pour ce compte. Si TikTok refuse, Studio attend 24 heures." })) return
     setBusy(a.id); await run(() => api(`/accounts/${a.id}/sync`, 'POST'), 'Chiffres enregistrés'); setBusy(0); refresh()
@@ -23,6 +25,12 @@ export default function Settings() {
     <Section title="Préférences"><Panel className="divide-y divide-line">
       <Row title="Fuseau horaire" text="Toutes les dates de Studio sont affichées dans ce fuseau."><Select label="Fuseau horaire" className="w-56!" value={b.timezone} onValue={async v => { if (await run(() => api('/settings', 'PUT', { timezone: v }), 'Fuseau enregistré')) refresh() }} options={Intl.supportedValuesOf('timeZone').concat(Intl.supportedValuesOf('timeZone').includes(b.timezone) ? [] : [b.timezone]).map(z => [z, z.replaceAll('_', ' ')])} /></Row>
       <Row title="Clés API" text="Elles restent dans le fichier .env de ce dossier. Studio ne les affiche jamais."><Button disabled={mode === 'demo'} onClick={() => run(() => api('/open-env', 'POST'), 'Le fichier .env s\'ouvre dans le Bloc-notes')}>Ouvrir le fichier</Button><Button kind="ghost" onClick={() => setGuide('youtube')}>Guide YouTube</Button><Button kind="ghost" onClick={() => setGuide('instagram')}>Guide Instagram</Button></Row>
+      <Row title="Envoi automatique" text={b.posting_enabled ? 'Activé pour YouTube et les Reels Instagram. Chaque envoi demande encore votre confirmation.' : "Coupé. Vous programmez à la main, et Studio prépare tout."}>
+        {b.posting_enabled && b.accounts.filter(a => a.network === 'youtube').map(a => <Button key={a.id} kind="ghost" onClick={() => run(() => api(`/accounts/${a.id}/youtube-connect`, 'POST'), 'Google s\'ouvre dans votre navigateur')}>{a.upload_ready ? 'Reconnecter' : 'Connecter'} @{a.handle}</Button>)}
+        <Button kind="ghost" onClick={() => setGuide('send')}>Guide</Button>
+        <Button disabled={mode === 'demo'} onClick={async () => { const on = !b.posting_enabled
+          if (on && !await ask({ title: "Activer l'envoi automatique ?", yes: 'Activer', body: 'Studio pourra envoyer de vraies vidéos sur YouTube et Instagram. Rien ne part sans votre clic et une dernière confirmation.' })) return
+          if (await run(() => api('/posting', 'POST', { enabled: on, confirm: true }), on ? 'Envoi automatique activé' : 'Envoi automatique coupé')) refresh() }}>{b.posting_enabled ? 'Couper' : 'Activer'}</Button></Row>
       <Row title="Mode démo" text="Des données fictives dans une base séparée. Vos vraies données ne bougent pas."><Button onClick={() => setMode(mode === 'demo' ? 'real' : 'demo')}>{mode === 'demo' ? 'Quitter la démo' : 'Ouvrir la démo'}</Button></Row></Panel></Section></div>
     {edit && <AccountForm a={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}{manual && <Manual a={manual} onClose={() => setManual(null)} />}{guide && <Guide k={guide} onClose={() => setGuide(null)} />}</Page>
 }
@@ -56,10 +64,15 @@ function Manual({ a, onClose }: { a: Account; onClose: () => void }) {
     <div className="flex justify-between gap-2 pt-1">{a.network === 'tiktok' ? <><input ref={file} type="file" hidden accept=".csv,.xlsx" onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f && await run(() => api(`/accounts/${a.id}/import?name=${encodeURIComponent(f.name)}`, 'POST', f), 'Export importé')) { refresh(); onClose() } }} /><Button onClick={() => file.current!.click()}>Importer un export TikTok Studio</Button></> : <span />}<Button kind="main" onClick={save}>Enregistrer</Button></div></div></Modal>
 }
 
-function Guide({ k, onClose }: { k: 'youtube' | 'instagram'; onClose: () => void }) {
+function Guide({ k, onClose }: { k: GuideKey; onClose: () => void }) {
   const run = useRun(), b = useBoot(), ig = b.accounts.find(a => a.network === 'instagram')
   const L = ({ u, children }: { u: string; children: ReactNode }) => <button type="button" className="inline-flex items-center gap-0.5 text-acc hover:underline" onClick={() => run(() => api('/open-link', 'POST', { url: u }))}>{children}<ArrowUpRight size={13} /></button>
-  const steps: ReactNode[] = k === 'youtube' ? [
+  const steps: ReactNode[] = k === 'send' ? [
+    <><b>YouTube.</b> Dans <L u="https://console.cloud.google.com/auth/clients">Google Cloud, Clients</L>, projet « Studio », créez un client de type <b>Application de bureau</b>. Ajoutez votre adresse comme utilisateur de test si Google le demande.</>,
+    <>Copiez l'identifiant et le code secret dans le fichier .env, après <code>YOUTUBE_CLIENT_ID=</code> et <code>YOUTUBE_CLIENT_SECRET=</code>.</>,
+    <>Activez l'envoi automatique, puis cliquez sur <b>Connecter</b>. Tant que l'application Google est en mode « Test », il faut se reconnecter tous les 7 jours.</>,
+    <><b>Instagram.</b> Seuls les Reels vidéo sont possibles, et ils sont publiés tout de suite. Il faut un compte professionnel relié à une page Facebook et un jeton « Facebook Login » avec le droit de publier.</>,
+    <>Ajoutez-le dans le fichier .env, sur une ligne <code className="break-all">{(ig?.key_name ?? 'INSTAGRAM_TOKEN_VOTRE_COMPTE').replace('_TOKEN_', '_UPLOAD_TOKEN_')}=</code>.</>] : k === 'youtube' ? [
     <>Ouvrez <L u="https://console.cloud.google.com/projectcreate">Google Cloud, nouveau projet</L>, connectez-vous, donnez le nom « Studio » et cliquez sur <b>Créer</b>. Aucune carte bancaire n'est nécessaire.</>,
     <>Ouvrez <L u="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</L>, vérifiez que le projet « Studio » est choisi en haut, puis cliquez sur <b>Activer</b>.</>,
     <>Ouvrez <L u="https://console.cloud.google.com/apis/credentials">Identifiants</L>, cliquez sur <b>Créer des identifiants</b>, puis <b>Clé API</b>.</>,
@@ -72,8 +85,8 @@ function Guide({ k, onClose }: { k: 'youtube' | 'instagram'; onClose: () => void
     <>Ajoutez votre compte, puis cliquez sur <b>Generate token</b> à côté de son nom. Connectez-vous à Instagram sur la page de Meta et copiez le jeton.</>,
     <>Ici, cliquez sur <b>Ouvrir le fichier .env</b>. Ajoutez une ligne <code className="break-all">{ig?.key_name ?? 'INSTAGRAM_TOKEN_VOTRE_COMPTE'}=</code> suivie du jeton, puis enregistrez avec Ctrl+S.</>,
     <>Le jeton dure 60 jours. Studio le prolonge tout seul s'il est ouvert de temps en temps.</>]
-  return <Modal title={k === 'youtube' ? 'Obtenir la clé YouTube gratuite' : 'Connecter les chiffres Instagram'} wide onClose={onClose}>
+  return <Modal title={k === 'send' ? "Préparer l'envoi automatique" : k === 'youtube' ? 'Obtenir la clé YouTube gratuite' : 'Connecter les chiffres Instagram'} wide onClose={onClose}>
     <ol className="space-y-3.5">{steps.map((s, i) => <li key={i} className="flex gap-3"><span className="num w-4 shrink-0 text-right text-mut">{i + 1}</span><span className="[&_code]:rounded [&_code]:bg-hover [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[12.5px]">{s}</span></li>)}</ol>
-    <p className="mt-5 text-[13px] text-mut">Les menus de {k === 'youtube' ? 'Google' : 'Meta'} peuvent changer un peu de nom. Ne collez jamais votre clé dans une conversation.</p>
+    <p className="mt-5 text-[13px] text-mut">Les menus de {k === 'youtube' ? 'Google' : k === 'send' ? 'Google et de Meta' : 'Meta'} peuvent changer un peu de nom. Ne collez jamais votre clé dans une conversation.</p>
     <div className="mt-5 flex justify-end gap-2"><Button onClick={onClose}>Fermer</Button><Button kind="main" disabled={mode === 'demo'} onClick={() => run(() => api('/open-env', 'POST'), "Le fichier .env s'ouvre dans le Bloc-notes")}>Ouvrir le fichier .env</Button></div></Modal>
 }

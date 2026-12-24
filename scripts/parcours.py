@@ -29,7 +29,7 @@ with sync_playwright() as p:
         pg.goto(base + "/publication/new")
         pg.get_by_label("Titre").fill("Essai du parcours")
         pg.get_by_label("Légende commune").fill("Première ligne")
-        expect(pg.get_by_text("Brouillon enregistré")).to_be_visible()
+        expect(pg.get_by_text("Enregistré", exact=True)).to_be_visible()
         assert "/new" not in pg.url
         url = pg.url
         pg.get_by_label("Légende commune").type(" suite")
@@ -46,7 +46,7 @@ with sync_playwright() as p:
         pg.get_by_label("Sans musique").check()
         expect(ready).to_be_enabled()
         ready.click()
-        expect(pg.get_by_text("Prêt", exact=True)).to_be_visible()
+        expect(pg.get_by_text("Prêt", exact=True).first).to_be_visible()
         pg.get_by_role("button", name="Prochain créneau libre").first.click()
         go = pg.get_by_role("button", name="Programmer sur Instagram")
         expect(go).to_be_visible()

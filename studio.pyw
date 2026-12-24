@@ -72,6 +72,10 @@ def main():
     else:
         return alert("Studio met trop de temps à démarrer. Le détail est dans data\\studio.log.")
     window(exe).wait()
+    from studio import sender
+    end = time.time() + 1800
+    while sender.ACTIVE and time.time() < end:  # un envoi en cours se termine avant l'arrêt
+        time.sleep(1)
     server.should_exit = True
     t.join(10)
 

@@ -186,7 +186,7 @@ def plan(db, mode, tid, local, tz):
         if T.iso(when) == t["scheduled_at"]:
             return
         moved = t["status"] == "scheduled"
-        db.execute("UPDATE targets SET scheduled_at=?, status=?, needs_reschedule=?, confirmed_at=NULL WHERE id=?",
+        db.execute("UPDATE targets SET scheduled_at=?, send_error=NULL, status=?, needs_reschedule=?, confirmed_at=NULL WHERE id=?",
                    (T.iso(when), "ready" if moved else t["status"],
                     1 if moved or t["needs_reschedule"] else 0, tid))
 
@@ -200,7 +200,7 @@ def set_status(db, mode, tid, status, url=None):
         if status == "draft":
             if cur == "published":
                 raise Refused("Cette publication est déjà en ligne.")
-            db.execute("UPDATE targets SET status='draft', confirmed_at=NULL, needs_reschedule=0 WHERE id=?", (tid,))
+            db.execute("UPDATE targets SET status='draft', send_error=NULL, confirmed_at=NULL, needs_reschedule=0 WHERE id=?", (tid,))
             return
         if cur == "published":
             raise Refused("Cette publication est déjà en ligne.")
@@ -210,7 +210,7 @@ def set_status(db, mode, tid, status, url=None):
                 raise Refused("Cette publication est déjà programmée.")
             if t["network"] == "youtube":
                 check_youtube_title(D.one(db, "SELECT title FROM posts WHERE id=?", (t["post_id"],))["title"])
-            db.execute("UPDATE targets SET status='ready' WHERE id=?", (tid,))
+            db.execute("UPDATE targets SET status='ready', send_error=NULL WHERE id=?", (tid,))
         elif status == "scheduled":
             if cur != "ready":
                 raise Refused("Marquez d'abord la publication comme prête.")
@@ -218,7 +218,7 @@ def set_status(db, mode, tid, status, url=None):
                 raise Refused("Choisissez d'abord une date et une heure.")
             if T.parse(t["scheduled_at"]) <= T.now():
                 raise Refused("Cette heure est passée. Choisissez une nouvelle date.")
-            db.execute("UPDATE targets SET status='scheduled', needs_reschedule=0, confirmed_at=? WHERE id=?", (now, tid))
+            db.execute("UPDATE targets SET status='scheduled', send_error=NULL, needs_reschedule=0, confirmed_at=? WHERE id=?", (now, tid))
         elif status == "published":
             if cur not in ("scheduled", "ready"):
                 raise Refused("Marquez d'abord la publication comme prête.")
@@ -240,7 +240,7 @@ def resolve(db, tid, online: bool):
         now = T.iso(T.now())
         db.execute("UPDATE send_attempts SET state=?, finished_at=? WHERE target_id=? AND state='uncertain'",
                    ("done" if online else "cleared", now, tid))
-        db.execute("UPDATE targets SET status=?, confirmed_at=? WHERE id=?",
+        db.execute("UPDATE targets SET status=?, send_error=NULL, confirmed_at=? WHERE id=?",
                    ("published" if online else "draft", now if online else None, tid))
 
 
