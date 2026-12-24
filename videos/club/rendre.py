@@ -27,7 +27,7 @@ def run(k, frames, sink):
 
 
 def part(k):
-    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "fast", "-crf", "23", "-threads", "2",
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "fast", "-crf", "24.5", "-threads", "2",
         "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(D / f"part{k}.mp4")], stdin=subprocess.PIPE)
     run(k, range(TOTAL * k // N, TOTAL * (k + 1) // N), lambda f, b: enc.stdin.write(b))
     enc.stdin.close()
