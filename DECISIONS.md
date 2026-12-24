@@ -26,3 +26,4 @@ Choix faits sans vous interrompre, toujours du côté le plus sûr.
 - **TikTok** : aucun envoi automatique.
 - **Voix des vidéos** : ElevenLabs, voix « François Louis », version 1 choisie par vous (25 décembre 2026), à la place de la voix Windows. L'offre gratuite n'autorise pas l'usage commercial. Le début et la fin des morceaux sont mesurés dans le fichier ; la position des mots à l'intérieur est estimée.
 - **Bruitages des vidéos** : vagues, chouette, mouettes, vent (grillons et crépitements retirés à votre demande) sont calculés par `videos/lune/sons.py` (aucun enregistrement téléchargé, donc aucune question de droits, et aucune musique). Ils baissent un peu quand la voix parle.
+- **Série « Un club de foot pour 1 € »** : club inventé (AS Valbrume), donc aucun logo ni nom réel. Dessins en papier découpé faits pour nous. Le vote se fait en commentaire (A, B ou C), vous comptez les votes et l'épisode suivant suit le choix gagnant.
