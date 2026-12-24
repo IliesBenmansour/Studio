@@ -3,10 +3,10 @@ import { useRef, useState, type ReactNode } from 'react'
 import { api, fileUrl, FORMAT, LANG, refresh, useBoot, type Media } from './api'
 import { Button, cx, Field, Modal, Select, useRun } from './ui'
 
-export function NoMusic({ m, onChange, disabled }: { m: Media; onChange?: (m: Media) => void; disabled?: boolean }) {
-  const run = useRun()
-  return <label className="flex cursor-pointer items-start gap-2.5"><input type="checkbox" disabled={disabled || m.state === 'missing'} checked={m.state === 'ok'} onChange={async e => {
-    const v = e.target.checked; await run(async () => { const x = await api<Media>(`/media/${m.id}`, 'PATCH', { no_music: v }); onChange?.(x) }); refresh() }} />
+export function NoMusic({ m, onChange, disabled }: { m: Media; onChange?: () => Promise<unknown>; disabled?: boolean }) {
+  const run = useRun(), [wish, setWish] = useState<boolean | null>(null) // la coche répond tout de suite, puis suit le serveur
+  return <label className="flex cursor-pointer items-start gap-2.5"><input type="checkbox" disabled={disabled || m.state === 'missing'} checked={wish ?? m.state === 'ok'} onChange={async e => {
+    const v = e.target.checked; setWish(v); await run(async () => { await api(`/media/${m.id}`, 'PATCH', { no_music: v }); await onChange?.() }); await refresh(); setWish(null) }} />
     <span><span className="font-medium">Sans musique</span><span className="block text-[12.5px] text-mut">{m.state === 'missing' ? 'Le fichier est introuvable.' : m.state === 'changed' ? 'Le fichier a changé : vérifiez-le et recochez.'
       : 'Je confirme que ce contenu ne contient aucune musique. La voix off et les bruitages sont permis.'}</span></span></label>
 }

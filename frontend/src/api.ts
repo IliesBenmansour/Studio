@@ -37,6 +37,7 @@ export const store = {
   get: (k: string) => { try { return localStorage.getItem('studio.' + k) } catch { return null } },
   set: (k: string, v: string) => { try { localStorage.setItem('studio.' + k, v) } catch { /* stockage indisponible */ } },
 }
+export const drop = (k: string) => { try { localStorage.removeItem('studio.' + k) } catch { /* stockage indisponible */ } }
 export const mode = store.get('mode') === 'demo' ? 'demo' : 'real'
 export const setMode = (m: 'demo' | 'real') => { store.set('mode', m); store.set('filters', '{}'); location.href = '/' }
 export const fileUrl = (f: string) => `/api/files/${f}?mode=${mode}`

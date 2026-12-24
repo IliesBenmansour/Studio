@@ -1,7 +1,7 @@
 import { Check, Copy, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, CAPMAX, FORMAT, LANG, local, NET, qc, refresh, useBoot, useGet, type Item, type Media, type Post, type Target } from '../api'
+import { api, CAPMAX, drop, FORMAT, LANG, local, mode, NET, qc, refresh, store, useBoot, useGet, type Item, type Media, type Post, type Target } from '../api'
 import { useFilters } from '../filters'
 import { OnlineFlow, ScheduleFlow, useCopy } from '../Flow'
 import { NoMusic, Player, Upload } from '../media'
@@ -11,6 +11,10 @@ type Draft = { project_id: number | null; media_id: number | null; title: string
 const LOCKED = ['scheduled', 'sending', 'uncertain', 'published']
 const toDraft = (p: Post): Draft => ({ project_id: p.project_id, media_id: p.media_id, title: p.title, caption: p.caption, script: p.script, format: p.format, language: p.language, ai_content: p.ai_content,
   targets: p.targets.map(t => ({ account_id: t.account_id, caption: t.caption })) })
+
+/** Copie de secours gardée à chaque frappe, au cas où la fenêtre se ferme avant l'enregistrement. */
+const spare = (id: number | null) => `brouillon.${mode}.${id ?? 'new'}`
+const readSpare = (id: number | null): Draft | null => { try { return JSON.parse(store.get(spare(id)) || 'null') } catch { return null } }
 
 export default function Composer() {
   const { id } = useParams(), [qs] = useSearchParams(), nav = useNavigate(), boot = useBoot(), run = useRun(), { ask } = useUI(), copy = useCopy(), { f } = useFilters()
@@ -25,6 +29,8 @@ export default function Composer() {
     clearTimeout(timer.current); cur.current = { id: null, d: null, dirty: false, chain: Promise.resolve() }; setPost(null); setD(null); setError(''); setView(0)
     if (id === 'new') {
       const make = async () => {
+        const kept = qs.get('media') ? null : readSpare(null)
+        if (kept) { cur.current.d = kept; cur.current.dirty = true; setD(kept); flush().catch(() => {}); return }
         const m = qs.get('media') ? (await api<Media[]>('/media')).find(x => x.id === Number(qs.get('media'))) : undefined
         if (!alive) return
         const pid = m?.project_id ?? (f.project ? Number(f.project) : boot.projects[0]?.id ?? null), accs = boot.accounts.filter(a => a.project_id === pid)
@@ -32,7 +38,8 @@ export default function Composer() {
         cur.current.d = x; setD(x); setState('new'); if (m) { cur.current.dirty = true; flush() }
       }
       make().catch(e => setError((e as Error).message))
-    } else api<Post>(`/posts/${id}`).then(p => { if (alive) { cur.current = { id: p.id, d: toDraft(p), dirty: false, chain: Promise.resolve() }; setPost(p); setD(toDraft(p)); setState('saved') } }).catch(e => alive && setError(e.message))
+    } else api<Post>(`/posts/${id}`).then(p => { if (alive) { cur.current = { id: p.id, d: toDraft(p), dirty: false, chain: Promise.resolve() }; setPost(p); setD(toDraft(p)); setState('saved')
+      const kept = readSpare(p.id); if (kept) { cur.current.d = kept; cur.current.dirty = true; setD(kept); flush().catch(() => {}) } } }).catch(e => alive && setError(e.message))
     return () => { alive = false }
   }, [id]) // eslint-disable-line
 
@@ -44,6 +51,9 @@ export default function Composer() {
       c.dirty = false; if (cur.current === c) setState('saving')
       try {
         const made = c.id === null, p = await api<Post>(made ? '/posts' : `/posts/${c.id}`, made ? 'POST' : 'PUT', c.d, { keepalive: JSON.stringify(c.d).length < 15000 })
+        if (made && !c.dirty) drop(spare(null))
+        else if (made) { drop(spare(null)); store.set(spare(p.id), JSON.stringify(c.d)) }
+        else if (!c.dirty) drop(spare(p.id))
         c.id = p.id; if (cur.current === c) { setPost(p); setState(c.dirty ? 'saving' : 'saved'); setError(''); if (made && location.pathname.endsWith('/new')) nav(`/publication/${p.id}`, { replace: true }) }
         qc.invalidateQueries()
       } catch (e) { c.dirty = true; if (cur.current === c) { setState('error'); setError((e as Error).message) } throw e }
@@ -51,10 +61,13 @@ export default function Composer() {
     const r = c.chain; c.chain = r.catch(() => {}); return r
   }
   const edit = (x: Partial<Draft>, now?: boolean) => {
-    const c = cur.current; c.d = { ...c.d!, ...x }; c.dirty = true; setD(c.d); setState('saving'); clearTimeout(timer.current)
-    if (now) flush().catch(() => {}); else timer.current = setTimeout(() => flush().catch(() => {}), 700)
+    const c = cur.current; c.d = { ...c.d!, ...x }; c.dirty = true; store.set(spare(c.id), JSON.stringify(c.d)); setD(c.d); setState('saving'); clearTimeout(timer.current)
+    if (now) flush().catch(() => {}); else timer.current = setTimeout(() => flush().catch(() => {}), 400)
   }
-  useEffect(() => { const h = () => { flush().catch(() => {}) }; addEventListener('pagehide', h); return () => { removeEventListener('pagehide', h); h() } }, []) // eslint-disable-line
+  useEffect(() => {
+    const h = () => { flush().catch(() => {}) }
+    addEventListener('pagehide', h); return () => { removeEventListener('pagehide', h); h() }
+  }, []) // eslint-disable-line
   const reload = async () => { if (cur.current.id) { const p = await api<Post>(`/posts/${cur.current.id}`); setPost(p); refresh() } }
   const act = (fn: () => Promise<unknown>, ok?: string) => run(async () => { await flush(); await fn(); await reload() }, ok)
 
@@ -67,7 +80,7 @@ export default function Composer() {
   const item = (t: Target): Item => ({ ...t, post_id: post!.id, caption: cap(t.account_id), title: d.title, format: d.format, language: d.language, media_id: d.media_id, ai_content: Number(d.ai_content), project_id: d.project_id!, thumb: null, kind: null, no_music: 1 })
 
   return <Page title={d.title || 'Nouvelle publication'} sub={<span aria-live="polite" className={cx(state === 'error' && 'text-bad')}>{{ new: "S'enregistre dès que vous écrivez", saving: 'Enregistrement…', saved: 'Brouillon enregistré', error: `Non enregistré : ${error}` }[state]}</span>}
-    actions={post && <Button kind="ghost" icon={<Trash2 size={15} />} onClick={async () => { if (await ask({ title: 'Supprimer cette publication ?', body: 'Le texte et les dates seront effacés. Le fichier reste dans la bibliothèque.', yes: 'Supprimer', danger: true }) && await run(() => { cur.current.dirty = false; return api(`/posts/${post.id}`, 'DELETE') }, 'Supprimée')) { refresh(); nav('/calendrier') } }}>Supprimer</Button>}>
+    actions={post && <Button kind="ghost" icon={<Trash2 size={15} />} onClick={async () => { if (await ask({ title: 'Supprimer cette publication ?', body: 'Le texte et les dates seront effacés. Le fichier reste dans la bibliothèque.', yes: 'Supprimer', danger: true }) && await run(() => { cur.current.dirty = false; drop(spare(post.id)); return api(`/posts/${post.id}`, 'DELETE') }, 'Supprimée')) { refresh(); nav('/calendrier') } }}>Supprimer</Button>}>
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]"><div className="min-w-0 space-y-8">
       <section><h2 className="mb-2">Vidéo ou diaporama</h2>
         {media ? <div className="rounded-[10px] border border-line bg-panel p-4"><div className="flex items-center gap-3"><Thumb file={media.thumb} className="h-14 w-10" /><div className="min-w-0 flex-1"><p className="truncate font-medium">{media.title}</p><p className="text-[12.5px] text-mut">{FORMAT[media.format]}</p></div>
