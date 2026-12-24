@@ -17,14 +17,19 @@ vec3 milky(vec2 p){float a=.95;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*p;q.y+=
  float band=exp(-q.y*q.y*26.),core=exp(-q.y*q.y*110.)*(.55+.45*exp(-q.x*q.x*3.));float cl=f2(q*vec2(4.5,7.)+2.),du=smoothstep(.42,.72,f2(q*vec2(5.,11.)+8.))*exp(-q.y*q.y*150.);
  vec3 c=band*cl*vec3(.20,.27,.50)+core*cl*vec3(.95,.72,.55)*.8+band*pow(f2(q*9.),3.)*vec3(.6,.35,.55)*.6;c*=1.-.8*du;
  return c+stars(q*1.9+3.,1.)*band*.7;}
-float crater(vec3 p){vec3 i=floor(p),f=fract(p);float h=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),r=h3(i+g);float rad=.18+.3*r.x*r.x;float d=length(g+.15+.7*r-f)/rad;
-  if(d<1.5)h+=rad*((d<1.?(d*d-1.)*.85:0.)+.42*exp(-pow((d-1.)*5.,2.)));}return h;}
-float mh(vec3 n){return crater(n*2.3+4.)*.5+crater(n*5.+1.)*.22+crater(n*11.)*.1+f3(n*9.)*.05;}
+float crater(vec3 p){vec3 i=floor(p),f=fract(p);float h=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),r=h3(i+g);float rad=.07+.42*r.x*r.x*r.x*r.x;float d=length(g+.15+.7*r-f)/rad;
+  if(d<1.6)h+=rad*((d<1.?(d*d-1.)*.7:0.)+.35*exp(-pow((d-1.)*4.,2.)));}return h;}
+float mh(vec3 n){return crater(n*4.+4.)*.10+crater(n*9.+1.)*.075+crater(n*19.)*.045+f3(n*7.)*.05+f3(n*24.)*.012;}
+// mers lunaires de la face visible (x, y, rayon), placées à peu près comme les vraies
+const vec3 MER[14]=vec3[14](vec3(-.28,.52,.29),vec3(.26,.45,.19),vec3(.44,.16,.21),vec3(.79,.29,.095),vec3(.71,-.07,.14),vec3(.52,-.26,.10),vec3(-.66,.30,.25),vec3(-.64,.02,.24),vec3(-.24,-.33,.19),vec3(-.57,-.40,.12),vec3(.05,.20,.10),vec3(-.36,-.05,.17),vec3(.30,.30,.12),vec3(.02,.83,.07));
+float mers(vec3 n){vec2 w=n.xy+.15*(vec2(f3(n*3.5),f3(n*3.5+9.))-.5)*2.+.06*(vec2(f3(n*13.),f3(n*13.+5.))-.5)*2.;float m=0.;for(int i=0;i<14;i++){vec2 d=w-MER[i].xy;if(i==13)d.x*=.18;m=max(m,smoothstep(1.24,.66,length(d)/MER[i].z));}return m*step(0.,n.z);}
+float rais(vec3 n,vec2 c,float len,float k){vec2 d=n.xy-c;float r=length(d),a=atan(d.y,d.x);float s=pow(n2(vec2(a*k,c.x*31.)),2.6)*1.9+pow(n2(vec2(a*k*2.7,c.y*17.)),3.)*.9;return s*exp(-r/len)*smoothstep(.02,.07,r)*(.6+.8*f3(n*16.))+exp(-r*r/(.0011*(1.+len)))*.9;}
 // Lune : xyz couleur, w opacité ; dis = avancée de la dissolution
-vec4 moon(vec2 q,float dis){float r=length(q);if(r>1.02)return vec4(0);vec3 n=vec3(q,sqrt(max(0.,1.-r*r)));float ry=-.25+T*.012;n.xz=mat2(cos(ry),-sin(ry),sin(ry),cos(ry))*n.xz;
- float e=.012,h=mh(n);vec3 g=vec3(mh(n+vec3(e,0,0))-h,mh(n+vec3(0,e,0))-h,mh(n+vec3(0,0,e))-h)/e;vec3 N=normalize(n-(g-dot(g,n)*n)*.55);
- vec3 L=normalize(vec3(-.55,.42,.72));float l=max(0.,dot(N,L)),mar=smoothstep(.42,.56,f3(n*1.7+6.));
- vec3 c=mix(vec3(1.,.95,.84),vec3(.36,.37,.42),mar*.85)*(.8+.4*f3(n*14.))*(l*1.0+.03);
+vec4 moon(vec2 q,float dis){float r=length(q);if(r>1.02)return vec4(0);vec3 n=vec3(q,sqrt(max(0.,1.-r*r)));float ry=-.10+T*.006,rz=.16;n.xy=mat2(cos(rz),-sin(rz),sin(rz),cos(rz))*n.xy;vec3 L=normalize(vec3(-.42,.32,.90));L.xy=mat2(cos(rz),-sin(rz),sin(rz),cos(rz))*L.xy;
+ mat2 Y=mat2(cos(ry),-sin(ry),sin(ry),cos(ry));n.xz=Y*n.xz;L.xz=Y*L.xz;
+ float e=.006,h=mh(n),m=mers(n);vec3 g=vec3(mh(n+vec3(e,0,0))-h,mh(n+vec3(0,e,0))-h,mh(n+vec3(0,0,e))-h)/e;vec3 N=normalize(n-(g-dot(g,n)*n)*mix(.62,.26,m));
+ float l=pow(max(0.,dot(N,L)),.85);float ra=rais(n,vec2(-.14,-.66),.42,4.5)+.7*rais(n,vec2(-.33,.17),.13,3.5)+.55*rais(n,vec2(-.60,.14),.08,3.)+.6*rais(n,vec2(-.66,.40),.06,3.)+.4*rais(n,vec2(.62,.44),.07,3.);
+ vec3 c=mix(vec3(.74,.67,.55)*(.55+.75*f3(n*6.)),vec3(.120,.117,.122)*(.35+1.3*f3(n*4.5+3.)),m*.94);c*=.86+.28*f3(n*28.);c+=vec3(.52,.48,.40)*min(ra,1.3)*mix(1.,.42,m);c*=l*1.12+.02;
  float v=.6*(q.x*.5+.5)+.4*f3(n*6.),d=v-dis,al=smoothstep(0.,.012,d);c+=vec3(1.,.62,.28)*2.2*exp(-max(d,0.)*38.)*step(.001,dis);
  return vec4(c,al*smoothstep(1.005,.99,r));}
 vec3 sky0(vec2 p,float lit,vec2 mp){vec3 c=mix(vec3(.05,.10,.21),vec3(.008,.016,.05),smoothstep(-.25,.85,p.y));c=mix(c*.42,c,lit);float d=length(p-mp);
