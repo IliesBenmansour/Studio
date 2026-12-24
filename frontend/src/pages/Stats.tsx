@@ -25,7 +25,7 @@ export default function Stats() {
   const d = q.data, t = d.totals, measured = d.daily.some(x => x.gain !== null), missing = d.posts.length - d.posts.filter(p => p.gain !== null).length
   const Stat = ({ l, children, note }: { l: string; children: ReactNode; note?: string | false }) => <div className="px-5 py-4"><dt className="text-[13px] text-mut">{l}</dt>
     <dd className="mt-1 text-[24px] font-semibold leading-tight tracking-tight">{children}</dd>{note && <p className="mt-1 text-[12px] text-mut">{note}</p>}</div>
-  return <Page title="Statistiques" sub={d.since ? `Relevés depuis le ${date(d.since)}` : 'Aucun relevé pour ce filtre'} actions={
+  return <Page title="Statistiques" sub={d.since ? `Relevés depuis le ${date(d.since)}` : 'Aucun chiffre relevé'} actions={
     <Segments label="Période" value={period} onValue={v => { setPeriod(v); store.set('period', v) }} options={[['7', '7 jours'], ['28', '28 jours'], ['90', '90 jours'], ['all', 'Tout']]} />}>
     <Panel><dl className="grid grid-cols-2 divide-line border-b border-line max-md:divide-y md:grid-cols-4 md:divide-x">
       <Stat l={period === 'all' ? 'Vues gagnées depuis le premier relevé' : 'Vues gagnées'} note={t.gain_missing > 0 && `${plural(t.gain_missing, 'publication')} sans assez de relevés`}><Value v={t.gain} exact={t.exact} /></Stat>
@@ -34,19 +34,19 @@ export default function Stats() {
       <Stat l="Abonnés" note={t.followers_missing > 0 && `${plural(t.followers_missing, 'compte')} sans chiffre`}><Value v={t.followers} exact={!t.followers_missing} /></Stat></dl>
       <div className="p-5"><h2 className="mb-3">Vues gagnées par jour</h2>{measured ? <><Bars data={d.daily} height={220} />
         {d.daily.some(x => x.gain === null) && <p className="mt-3 text-[12.5px] text-mut">Pointillés : jours sans mesure. Studio ne les remplit pas avec une estimation.</p>}</>
-        : <Empty title="Pas encore assez d'historique">Il faut des relevés sur deux jours de suite. Studio en fait un à chaque ouverture, puis toutes les heures.</Empty>}</div></Panel>
+        : <Empty title="Pas encore assez d'historique">Il faut des relevés sur deux jours de suite. Studio lit TikTok une fois par jour, et les autres réseaux toutes les heures tant qu'il est ouvert.</Empty>}</div></Panel>
     {d.unknown_format > 0 && <p className="mt-3 text-[13px] text-mut">{plural(d.unknown_format, 'publication')} sans format connu, donc non comptées ici. Enlevez le filtre pour leur donner un format.</p>}
 
     <Section title="Par compte" className="mt-8"><Panel className="overflow-x-auto"><table className="w-full"><thead><tr className="border-b border-line text-left text-[12.5px] text-mut">
       {['Compte', 'Publications', 'Vues', 'Vues gagnées', 'Abonnés', 'Abonnés gagnés'].map((h, i) => <th key={h} className={cx('px-4 py-2 font-medium', i > 0 && 'text-right')}>{h}</th>)}</tr></thead>
-      <tbody className="divide-y divide-line">{d.accounts.map(a => <tr key={a.id}><td className="px-4 py-2.5"><Who a={a} /></td><td className="num px-4 text-right">{a.posts}</td>
+      <tbody className="divide-y divide-line">{d.accounts.map(a => <tr key={a.id}><td className="px-4 py-2.5"><Who a={a} /></td><td className="num px-4 text-right"><Value v={a.posts} /></td>
         <td className="px-4 text-right"><Value v={a.views} exact={!a.views_missing} /></td><td className="px-4 text-right"><Value v={a.gain} exact={a.exact} sign /></td>
         <td className="px-4 text-right" title={a.followers_at ? `Relevé ${dayTime(a.followers_at)}` : undefined}><Value v={a.followers} /></td><td className="px-4 text-right"><Value v={a.followers_gain} exact={a.followers_exact} sign /></td></tr>)}</tbody></table>
       {d.accounts.length === 0 && <Empty title="Aucun compte pour ce filtre" />}</Panel></Section>
 
     <Section title="Par publication" className="mt-8" right={missing > 0 && <span className="text-[12.5px] text-mut">– : pas assez de relevés ou chiffre non fourni</span>}><Panel className="overflow-x-auto">
       {rows.length === 0 ? <Empty title="Aucune publication relevée" action={mode === 'real' ? <Link to="/reglages" className="text-acc hover:underline">Ouvrir les réglages</Link> : undefined}>Lisez un compte, tapez vos chiffres ou importez un export TikTok Studio.</Empty>
-        : <table className="w-full min-w-[980px] table-fixed"><colgroup><col /><col className="w-[17%]" /><col className="w-[11%]" /><col className="w-[9%]" /><col className="w-[15%]" /><col className="w-[8%]" /><col className="w-[8%]" /><col className="w-[9%]" /></colgroup><thead><tr className="border-b border-line text-left text-[12.5px] text-mut">{COLS.map(([k, l], i) => <th key={k} aria-sort={sort.k === k ? (sort.up ? 'ascending' : 'descending') : 'none'} className={cx('px-3 py-1 font-medium first:pl-4', i > 2 && 'text-right')}>
+        : <table className="w-full min-w-[860px] table-fixed"><colgroup><col /><col className="w-[17%]" /><col className="w-[13%]" /><col className="w-[9%]" /><col className="w-[15%]" /><col className="w-[8%]" /><col className="w-[8%]" /><col className="w-[9%]" /></colgroup><thead><tr className="border-b border-line text-left text-[12.5px] text-mut">{COLS.map(([k, l], i) => <th key={k} aria-sort={sort.k === k ? (sort.up ? 'ascending' : 'descending') : 'none'} className={cx('px-3 py-1 font-medium first:pl-4', i > 2 && 'text-right')}>
           <button type="button" className={cx('inline-flex h-7 items-center gap-1 whitespace-nowrap hover:text-ink', sort.k === k && 'text-ink')} onClick={() => setSort({ k, up: sort.k === k ? !sort.up : k === 'title' || k === 'account' })}>{l}{sort.k === k && (sort.up ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}</button></th>)}</tr></thead>
           <tbody className="divide-y divide-line">{rows.slice(0, limit).map(p => <tr key={p.id} className="hover:bg-hover">
             <td className="py-2 pl-4 pr-3"><span className="block truncate font-medium" title={p.title}>{p.title || 'Sans titre'}</span>

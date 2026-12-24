@@ -102,6 +102,7 @@ def bootstrap(c: Ctx = C):
         a["key_present"] = None if a["network"] == "tiktok" else bool(config.secret(
             "YOUTUBE_API_KEY" if a["network"] == "youtube" else config.ig_token_name(a["handle"])))
         a["key_name"] = {"youtube": "YOUTUBE_API_KEY", "instagram": config.ig_token_name(a["handle"])}.get(a["network"])
+        a["videos"] = c.db.execute("SELECT count(*) FROM remote_posts WHERE account_id=?", (a["id"],)).fetchone()[0]
         a["upload_ready"] = sender.upload_ready(a["network"], a["handle"])
     pb = all_problems(c)
     return {"mode": c.mode, "timezone": c.tz, "projects": D.rows(c.db, "SELECT * FROM projects ORDER BY name"),

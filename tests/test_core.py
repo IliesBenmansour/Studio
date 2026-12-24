@@ -239,3 +239,23 @@ def test_demo_is_separate(api, db):
     assert api.get("/api/bootstrap").json() == before
     assert api.post("/api/accounts/1/sync", headers=h).status_code == 409
     assert api.post("/api/targets/1/open", headers=h).status_code == 409
+
+
+def test_tiktok_empty_account_is_not_a_block(db):
+    a = D.rows(db, "SELECT * FROM accounts WHERE network='tiktok'")[0]
+
+    def empty(h):
+        raise Exception(f"ERROR: [tiktok:user] {h}: This account does not have any videos posted")
+    assert S.tiktok_test(db, a, lambda x: S.fetch_tiktok(x, empty))
+    assert S.tiktok_block(db) is None and D.get_setting(db, "tiktok_tested")
+    assert db.execute("SELECT count(*) FROM post_snapshots").fetchone()[0] == 0  # aucun chiffre inventé
+    with pytest.raises(P.Refused):
+        S.tiktok_test(db, a, lambda x: S.fetch_tiktok(x, empty))  # toujours un seul passage par jour
+
+
+def test_never_read_account_is_unknown_not_zero(db):
+    n = lambda: {a["network"]: a["posts"] for a in stats.compute(db, "Europe/Paris", 28, {})["accounts"]}
+    assert n() == {"tiktok": None, "instagram": None}
+    a = D.rows(db, "SELECT * FROM accounts WHERE network='tiktok'")[0]
+    S.sync(db, a, lambda x: {"external_id": None, "posts": [], "account": None})
+    assert n() == {"tiktok": 0, "instagram": None}

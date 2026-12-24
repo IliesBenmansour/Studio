@@ -67,7 +67,7 @@ export default function Home() {
         {([['Vues gagnées', t.gain, t.exact], ['Vues au total', t.views, t.views_missing === 0], ['Abonnés', t.followers, t.followers_missing === 0]] as const).map(([l, v, e]) =>
           <div key={l} className="px-5 py-4"><dt className="text-[13px] text-mut">{l}</dt><dd className="mt-1 text-[22px] font-semibold tracking-tight"><Value v={v} exact={e} /></dd></div>)}</dl>
         {measured ? <div className="p-5"><Bars data={d.stats.daily} height={170} /></div>
-          : <Empty title="Pas encore d'historique">{d.stats.since ? `Premier relevé le ${date(d.stats.since)}. Il faut deux jours de relevés pour mesurer un gain.` : "Aucun chiffre n'a encore été lu. Testez la lecture ou tapez vos chiffres dans les réglages."}</Empty>}</Panel>
+          : <Empty title="Pas encore d'historique">{d.stats.since ? `Premier relevé le ${date(d.stats.since)}. Il faut deux jours de relevés pour mesurer un gain.` : boot.accounts.some(a => a.last_ok && !a.videos) ? "Aucune vidéo publiée pour l'instant. Les chiffres apparaîtront après vos premières publications." : "Aucun chiffre n'a encore été lu. Testez la lecture ou tapez vos chiffres dans les réglages."}</Empty>}</Panel>
     </Section>
     {flow && (flow.task === 'check' ? <OnlineFlow t={flow} onClose={() => { setFlow(null); refresh() }} /> : <ScheduleFlow t={flow} onClose={() => setFlow(null)} />)}
   </Page>

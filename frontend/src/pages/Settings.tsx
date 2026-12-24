@@ -38,7 +38,7 @@ export default function Settings() {
 const Row = ({ title, text, children }: { title: string; text: ReactNode; children: ReactNode }) => <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4"><div className="min-w-60 flex-1"><p className="font-medium">{title}</p><p className="mt-0.5 max-w-[60ch] text-[13px] text-mut">{text}</p></div><div className="flex flex-wrap items-center gap-2">{children}</div></div>
 
 const Source = ({ a, tested }: { a: Account; tested: boolean }) => <p className="mt-1 flex items-start gap-2 text-[13px]"><span className={`mt-[6px] size-1.5 shrink-0 rounded-full ${a.error ? 'bg-warn' : a.last_ok ? 'bg-ok' : 'border border-mut'}`} />
-  <span>{a.error ? a.error : a.last_ok ? `Chiffres lus ${dayTime(a.last_ok)}` : a.network === 'tiktok' && !tested ? 'Lecture automatique pas encore testée' : 'Aucun chiffre lu pour le moment'}</span></p>
+  <span>{a.error ? a.error : a.last_ok ? (a.videos ? `Chiffres lus ${dayTime(a.last_ok)}` : `Compte lu ${dayTime(a.last_ok)}, aucune vidéo publiée`) : a.network === 'tiktok' && !tested ? 'Lecture automatique pas encore testée' : 'Aucun chiffre lu pour le moment'}</span></p>
 
 function AccountForm({ a, onClose }: { a: Account | null; onClose: () => void }) {
   const b = useBoot(), run = useRun(), { ask } = useUI(), [network, setNetwork] = useState<Network>(a?.network ?? 'tiktok'), [handle, setHandle] = useState(a?.handle ?? ''), [project, setProject] = useState(String(a?.project_id ?? b.projects[0].id)), [language, setLanguage] = useState(a?.language ?? 'fr')

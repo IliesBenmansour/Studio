@@ -16,3 +16,11 @@ Choix faits sans vous interrompre, toujours du côté le plus sûr.
 - **Démo** : base et fichiers séparés, recréée chaque jour, aucun accès au réseau.
 - **Police** Geist fournie avec l'application, rien n'est chargé depuis Internet.
 - **Design** : principes relevés chez Linear, Vercel, Raycast, Buffer et Metricool. La page de Stripe n'a pas pu être lue.
+- **Essai TikTok réel** (24 décembre 2026, une seule demande) : TikTok a répondu que @etsi.fidna n'a aucune vidéo. Studio l'avait d'abord classé comme un blocage ; c'est corrigé et la pause de 24 h créée par erreur a été retirée. La lecture de vraies vidéos reste à voir après la première publication.
+- **Compte jamais lu** : son nombre de publications s'affiche « – », pas 0.
+- **Texte en cours** : copié à chaque frappe dans la fenêtre de Studio, puis effacé dès que le serveur l'a enregistré.
+- **Envoi automatique** : coupé par défaut et contrôlé par le serveur. Une confirmation sert une seule fois, expire après 5 minutes et ne vaut plus rien si la publication change. Testé seulement avec de faux serveurs.
+- **Envoi interrompu** : si la vidéo a pu partir, la publication passe « à vérifier » et Studio ne recommence jamais seul. Une nouvelle tentative n'est possible qu'après votre vérification, ou après un refus clair du réseau.
+- **YouTube** : envoi en privé avec une date de publication, au moins 15 minutes plus tard. Studio vérifie que la connexion est bien celle de la chaîne choisie.
+- **Instagram** : seulement les Reels vidéo, publiés tout de suite. La documentation ne décrit l'envoi d'un fichier local qu'avec « Facebook Login ». Les diaporamas demandent une adresse web publique, donc ils restent à programmer à la main.
+- **TikTok** : aucun envoi automatique.

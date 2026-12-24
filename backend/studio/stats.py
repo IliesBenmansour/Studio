@@ -97,10 +97,13 @@ def compute(db, tz, period, filters, now=None):
             "SELECT taken_at, followers FROM account_snapshots WHERE account_id=? AND followers IS NOT NULL "
             "ORDER BY taken_at, id", (a["id"],))]
         fg, fe = gain(fs, start, now) if start else ((fs[-1][1] - fs[0][1], False) if len(fs) > 1 else (None, False))
+        b = block([r for r in rows if r["account_id"] == a["id"]])
+        if not b["posts"] and not db.execute("SELECT 1 FROM source_state WHERE account_id=? AND last_ok IS NOT NULL", (a["id"],)).fetchone():
+            b["posts"] = None  # compte jamais lu : inconnu, pas zéro
         per_acc.append({"id": a["id"], "network": a["network"], "handle": a["handle"], "project_id": a["project_id"],
                         "followers": fs[-1][1] if fs else None, "followers_at": T.iso(fs[-1][0]) if fs else None,
                         "followers_gain": fg, "followers_exact": fe,
-                        **block([r for r in rows if r["account_id"] == a["id"]])})
+                        **b})
     fol, fm = total([a["followers"] for a in per_acc])
     today = T.to_local(now, tz).date()
     all_at = [x[0] for s in series for x in s]

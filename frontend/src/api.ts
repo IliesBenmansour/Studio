@@ -5,7 +5,7 @@ export type Status = 'draft' | 'ready' | 'scheduled' | 'sending' | 'uncertain' |
 export type Slot = { dow: number; time: string }
 export type Project = { id: number; name: string }
 export type Account = { id: number; project_id: number; network: Network; handle: string; language: string; formats: string[]; slots: Slot[]
-  last_try: string | null; last_ok: string | null; error: string | null; action: string | null; key_present: boolean | null; key_name: string | null; upload_ready: boolean }
+  last_try: string | null; last_ok: string | null; error: string | null; action: string | null; key_present: boolean | null; key_name: string | null; upload_ready: boolean; videos: number }
 export type Boot = { mode: string; timezone: string; projects: Project[]; accounts: Account[]; posting_enabled: boolean; tiktok_tested: boolean
   tiktok_blocked_until: string | null; tasks: number; problems: number; red: number; has_ffmpeg: boolean }
 export type Item = { id: number; post_id: number; account_id: number; status: Status; scheduled_at: string | null; needs_reschedule: number; url: string | null

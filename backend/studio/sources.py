@@ -155,6 +155,8 @@ def fetch_tiktok(acc, reader=None):
         entries = list(info.get("entries") or [])
     except Exception as e:
         m = str(e).lower()
+        if "does not have any videos posted" in m:  # réponse normale d'un compte encore vide, pas un blocage
+            return {"external_id": None, "posts": [], "account": None}
         manual = "Tapez les chiffres à la main ou importez un export TikTok Studio."
         if "private" in m and "secondary" not in m:
             raise SourceError("TikTok indique que ce compte est privé ou n'a pas de vidéo publique.", manual)
