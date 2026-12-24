@@ -24,3 +24,4 @@ Choix faits sans vous interrompre, toujours du côté le plus sûr.
 - **YouTube** : envoi en privé avec une date de publication, au moins 15 minutes plus tard. Studio vérifie que la connexion est bien celle de la chaîne choisie.
 - **Instagram** : seulement les Reels vidéo, publiés tout de suite. La documentation ne décrit l'envoi d'un fichier local qu'avec « Facebook Login ». Les diaporamas demandent une adresse web publique, donc ils restent à programmer à la main.
 - **TikTok** : aucun envoi automatique.
+- **Voix des vidéos** : ElevenLabs, voix « François Louis », version 1 choisie par vous (25 décembre 2026), à la place de la voix Windows. L'offre gratuite n'autorise pas l'usage commercial. Le début et la fin des morceaux sont mesurés dans le fichier ; la position des mots à l'intérieur est estimée.
