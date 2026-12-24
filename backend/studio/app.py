@@ -101,10 +101,11 @@ def bootstrap(c: Ctx = C):
         a["key_present"] = None if a["network"] == "tiktok" else bool(config.secret(
             "YOUTUBE_API_KEY" if a["network"] == "youtube" else config.ig_token_name(a["handle"])))
         a["key_name"] = {"youtube": "YOUTUBE_API_KEY", "instagram": config.ig_token_name(a["handle"])}.get(a["network"])
+    pb = all_problems(c)
     return {"mode": c.mode, "timezone": c.tz, "projects": D.rows(c.db, "SELECT * FROM projects ORDER BY name"),
             "accounts": accs, "posting_enabled": bool(D.get_setting(c.db, "posting_enabled")),
             "tiktok_tested": bool(D.get_setting(c.db, "tiktok_tested")), "tiktok_blocked_until": sources.tiktok_block(c.db),
-            "tasks": len(P.tasks(c.db, c.tz)), "problems": len(all_problems(c)),
+            "tasks": len(P.tasks(c.db, c.tz)), "problems": len(pb), "red": sum(p["severity"] == "red" for p in pb),
             "has_ffmpeg": bool(library.shutil.which("ffmpeg") and library.shutil.which("ffprobe"))}
 
 
@@ -221,6 +222,16 @@ class StatusIn(BaseModel):
 @app.post("/api/targets/{tid}/status")
 def status(tid: int, d: StatusIn, c: Ctx = C):
     P.set_status(c.db, c.mode, tid, d.status, d.url)
+    return {}
+
+
+class ResolveIn(BaseModel):
+    online: bool
+
+
+@app.post("/api/targets/{tid}/resolve")
+def resolve(tid: int, d: ResolveIn, c: Ctx = C):
+    P.resolve(c.db, tid, d.online)
     return {}
 
 

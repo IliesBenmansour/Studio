@@ -90,7 +90,7 @@ def demo(force=False):
                         " VALUES(?,?,?,?,?,?,?)", (p, net, h, l, json.dumps(f), json.dumps(slots), n)).lastrowid,
                         "p": p, "net": net, "l": l, "f": f, "slots": slots})
         titles = {pr[0]: ["Et si la Lune disparaissait ?", "Et si la nuit durait 48 heures ?", "Une journée à Rome",
-                          "Et si les océans gelaient ?", "Paris dans 1 000 ans", "Et si le Soleil était bleu ?"],
+                          "Et si les océans gelaient ?", "Paris dans mille ans", "Et si le Soleil était bleu ?"],
                   pr[1]: ["I built a tiny castle", "This bug broke my game", "Speedrun: one room", "Designing a boss in 60 s"]}
         colors = {pr[0]: ("0x28323c", "0x3a4a50", "0x4d4438", "0x35403a", "0x443a40", "0x2f3b4d"),
                   pr[1]: ("0x3b3f34", "0x4a3d34", "0x33424a", "0x42424a")}

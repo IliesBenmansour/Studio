@@ -390,7 +390,7 @@ def problems(db, now=None):
             out.append({"severity": "amber", "title": f"Chiffres non lus : {who}", "why": a["error"],
                         "fix": a["action"] or "", "link": "/reglages"})
         elif a["network"] == "tiktok" and not D.get_setting(db, "tiktok_tested") and not b:
-            out.append({"severity": "amber", "title": f"Lecture TikTok à tester : {who}",
+            out.append({"severity": "amber", "title": f"Lecture à tester : {who}",
                         "why": "Studio fait d'abord un seul essai sur un seul compte, quand vous le décidez.",
                         "fix": "Dans les réglages, cliquez sur « Tester la lecture ».", "link": "/reglages"})
         elif a["last_ok"] and now - T.parse(a["last_ok"]) > timedelta(hours=48):

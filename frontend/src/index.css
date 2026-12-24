@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-hover: var(--hover); --color-line: var(--line);
+  --color-ink: var(--ink); --color-mut: var(--mut); --color-acc: var(--acc); --color-accbg: var(--accbg);
+  --color-ok: var(--ok); --color-warn: var(--warn); --color-bad: var(--bad); --color-strong: var(--strong);
+}
+:root {
+  --bg: #111213; --panel: #17181a; --hover: #1f2123; --line: #292b2e; --strong: #3b3e42;
+  --ink: #ededec; --mut: #9da0a5; --acc: #8fb0d0; --accbg: #1f2830;
+  --ok: #6fbf8b; --warn: #d9ab57; --bad: #e5837a; color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #fafaf9; --panel: #ffffff; --hover: #f0f0ee; --line: #e3e3e0; --strong: #c6c6c2;
+  --ink: #1b1c1d; --mut: #62656a; --acc: #3c6690; --accbg: #e8eef4;
+  --ok: #23784a; --warn: #8a5d07; --bad: #b3382e; color-scheme: light;
+}
+@layer base {
+  html, body, #root { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  button { cursor: pointer; } button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  ::selection { background: var(--accbg); }
+  h1 { font-size: 20px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }
+  h2 { font-size: 14px; font-weight: 600; }
+  input[type="checkbox"] { accent-color: var(--acc); width: 16px; height: 16px; flex: none; margin-top: 2px; }
+}
+@utility num { font-variant-numeric: tabular-nums; }
+@utility field {
+  width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; color: var(--ink);
+  transition: border-color .12s; &:hover { border-color: var(--strong); } &::placeholder { color: var(--mut); }
+  &:disabled { opacity: .55; }
+}
+.page { animation: page .18s ease-out; }
+@keyframes page { from { opacity: 0; transform: translateY(4px); } }
+.pop { animation: pop .15s cubic-bezier(.2,.8,.3,1); }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.985); } }
+.slide { animation: slide .2s cubic-bezier(.2,.8,.3,1); }
+@keyframes slide { from { opacity: 0; transform: translateX(16px); } }
+.skeleton { background: var(--hover); border-radius: 6px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

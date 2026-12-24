@@ -231,6 +231,19 @@ def set_status(db, mode, tid, status, url=None):
             raise Refused("État inconnu.", 422)
 
 
+def resolve(db, tid, online: bool):
+    """Après un envoi interrompu, seule la personne dit si la publication est arrivée."""
+    with D.tx(db):
+        t = target(db, tid)
+        if t["status"] != "uncertain":
+            raise Refused("Il n'y a rien à vérifier pour cette publication.")
+        now = T.iso(T.now())
+        db.execute("UPDATE send_attempts SET state=?, finished_at=? WHERE target_id=? AND state='uncertain'",
+                   ("done" if online else "cleared", now, tid))
+        db.execute("UPDATE targets SET status=?, confirmed_at=? WHERE id=?",
+                   ("published" if online else "draft", now if online else None, tid))
+
+
 def check_youtube_title(title):
     if not title.strip():
         raise Refused("YouTube demande un titre.")
@@ -288,12 +301,13 @@ def days_ready(db, account, tz, now=None):
     days = [T.to_local(T.parse(r["scheduled_at"]), tz).date() for r in D.rows(
         db, "SELECT scheduled_at FROM targets WHERE account_id=? AND scheduled_at>? "
             "AND status IN ('ready','scheduled')", (account["id"], T.iso(now)))]
-    today = T.to_local(now, tz).date()
+    today, covered = T.to_local(now, tz).date(), False
     for s in slot_times(slots, tz, now, 366):
         d = T.to_local(s, tz).date()
         if d not in days:
-            return (d - today).days
+            return (d - today).days if covered else 0  # rien de prêt : zéro, même si le créneau est loin
         days.remove(d)
+        covered = True
     return 366
 
 

@@ -101,11 +101,11 @@ def test_next_slot_and_days_ready(api, db, post):
     now = dt(2030, 6, 3, 8)  # lundi ; créneaux mardi, jeudi, samedi 18 h
     assert P.next_slot(db, 1, "Europe/Paris", now) == dt(2030, 6, 4, 16)
     acc = D.one(db, "SELECT * FROM accounts WHERE id=1")
-    assert P.days_ready(db, acc, "Europe/Paris", now) == 1
+    assert P.days_ready(db, acc, "Europe/Paris", now) == 0
     t = post()["targets"][0]["id"]
     api.post(f"/api/targets/{t}/plan", json={"local": FAR})
     assert P.next_slot(db, 1, "Europe/Paris", now) == dt(2030, 6, 6, 16)
-    assert P.days_ready(db, acc, "Europe/Paris", now) == 1  # brouillon : ne compte pas
+    assert P.days_ready(db, acc, "Europe/Paris", now) == 0  # brouillon : ne compte pas
     api.post(f"/api/targets/{t}/status", json={"status": "ready"})
     assert P.days_ready(db, acc, "Europe/Paris", now) == 3
     assert P.days_ready(db, {**acc, "slots": "[]"}, "Europe/Paris", now) is None
