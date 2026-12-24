@@ -25,3 +25,4 @@ Choix faits sans vous interrompre, toujours du côté le plus sûr.
 - **Instagram** : seulement les Reels vidéo, publiés tout de suite. La documentation ne décrit l'envoi d'un fichier local qu'avec « Facebook Login ». Les diaporamas demandent une adresse web publique, donc ils restent à programmer à la main.
 - **TikTok** : aucun envoi automatique.
 - **Voix des vidéos** : ElevenLabs, voix « François Louis », version 1 choisie par vous (25 décembre 2026), à la place de la voix Windows. L'offre gratuite n'autorise pas l'usage commercial. Le début et la fin des morceaux sont mesurés dans le fichier ; la position des mots à l'intérieur est estimée.
+- **Bruitages des vidéos** : vagues, grillons, chouette, mouettes, vent, sable sont calculés par `videos/lune/sons.py` (aucun enregistrement téléchargé, donc aucune question de droits, et aucune musique). Ils baissent un peu quand la voix parle.

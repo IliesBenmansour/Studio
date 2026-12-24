@@ -1,4 +1,4 @@
-"""python rendre.py apercu | python rendre.py   (image par image, puis montage avec la voix et des bruitages, sans musique)"""
+"""python sons.py d'abord, puis : python rendre.py apercu | python rendre.py son | python rendre.py   (image par image, puis montage avec la voix et des bruitages, sans musique)"""
 import base64, json, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -41,7 +41,7 @@ def run(job):
         assert enc.wait() == 0
 
 
-if len(sys.argv) > 1:
+if sys.argv[1:] == ["apercu"]:
     pts = [round((s["at"] + s["dur"] * q) * FPS) for s in tl for q in (.12, .45, .7, .93)]
     run((0, pts, True))
     lst = D / "parts.txt"
@@ -51,22 +51,28 @@ if len(sys.argv) > 1:
     for p in pts:
         (D / f"apercu-{p:04d}.jpg").unlink()
 else:
+    out = D.parent / "Et si la Lune disparaissait.mp4"
+    new = D / "nouveau.mp4"
+    son = sys.argv[1:] == ["son"]  # refaire seulement le son, sur les images déjà calculées
     cut = [TOTAL * k // N for k in range(N + 1)]
-    with ThreadPoolExecutor(N) as ex:
+    if not son:
+      with ThreadPoolExecutor(N) as ex:
         list(ex.map(run, [(k, range(cut[k], cut[k + 1]), False) for k in range(N)]))
-    (D / "parts.txt").write_text("".join(f"file 'part{k}.mp4'\n" for k in range(N)))
-    cmd = ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", str(D / "parts.txt")]
-    cmd += ["-i", str(D / "voix.mp3")]
-    fx = [f"[1]aresample=48000,loudnorm=I=-15:TP=-2:LRA=11,aresample=48000,adelay={round(LEAD * 1000)}[a0]"]
+    if son:
+        cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(out)]
+    else:
+        (D / "parts.txt").write_text("".join(f"file 'part{k}.mp4'\n" for k in range(N)))
+        cmd = ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", str(D / "parts.txt")]
+    cmd += ["-i", str(D / "voix.mp3"), "-i", str(D / "ambiance.wav")]
+    fx = [f"[1]aresample=48000,loudnorm=I=-15:TP=-2:LRA=11,aresample=48000,adelay={round(LEAD * 1000)}[v]", "[v]asplit[a0][cle]"]
     fx.append("anoisesrc=d=1.3:c=pink:r=48000:a=0.5:seed=1,bandpass=f=700:w=900,afade=t=in:d=0.8,afade=t=out:st=0.8:d=0.5,volume=0.35,adelay=2000[a1]")  # souffle
-    d2 = tl[2]["dur"]
-    fx.append(f"anoisesrc=d={d2}:c=brown:r=48000:a=0.5:seed=2,highpass=f=150,lowpass=f=1400,tremolo=f=0.4:d=0.6,afade=t=in:d=0.4,afade=t=out:st={d2 - .5}:d=0.5,volume=0.22,adelay={round(tl[2]['at'] * 1000)}[a2]")  # vagues
+    fx.append("[cle]apad[cle2];[2][cle2]sidechaincompress=threshold=0.03:ratio=2.5:attack=60:release=450[a2]")  # l'ambiance baisse un peu quand la voix parle
     for i in range(1, 6):  # un souffle court à chaque changement de scène
         fx.append(f"anoisesrc=d=0.5:c=pink:r=48000:a=0.5:seed={i + 5},bandpass=f={900 + 150 * i}:w=1100,afade=t=in:d=0.2,afade=t=out:st=0.2:d=0.3,volume=0.3,adelay={round(cuts[i] * 1000) - 60}[a{i + 2}]")
     fx.append("".join(f"[a{i}]" for i in range(8)) + f"amix=8:normalize=0,apad,atrim=0:{TOTAL / FPS},alimiter=limit=0.84:level=0[a]")
-    out = D.parent / "Et si la Lune disparaissait.mp4"
-    subprocess.run(cmd + ["-filter_complex", ";".join(fx), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
+    subprocess.run(cmd + ["-filter_complex", ";".join(fx), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-b:a", "192k", "-movflags", "+faststart", str(new)], check=True)
+    new.replace(out)
     for k in range(N):
-        (D / f"part{k}.mp4").unlink()
-    (D / "parts.txt").unlink()
+        (D / f"part{k}.mp4").unlink(missing_ok=True)
+    (D / "parts.txt").unlink(missing_ok=True)
 print("durée", TOTAL / FPS, "s")
