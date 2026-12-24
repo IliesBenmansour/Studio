@@ -8,3 +8,9 @@ __pycache__/
 *.pyc
 shots/
 .tools/
+
+# Vidéos : seules les sources sont suivies
+videos/**/*.mp4
+videos/**/*.wav
+videos/**/*.png
+videos/**/frames/
