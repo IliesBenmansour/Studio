@@ -5,7 +5,7 @@ import numpy as np
 D = Path(__file__).resolve().parent
 SR, L = 48000, .12
 R = np.random.default_rng(5)
-C = [0, 3.06, 10.44, 17.27, 24.63, 37.4, 45.94]
+C = [0, 3.14, 10.4, 17.61, 24.74, 39.77, 47.94]
 OUT = np.zeros((2, int(C[-1] * SR)))
 db = lambda x: 10 ** (x / 20)
 tt = lambda d: np.arange(int(d * SR)) / SR
@@ -66,19 +66,20 @@ def whistle(d):
 
 # ambiances
 put(fade(crowd(3.3), .15, .4), 0, -26)
-put(fade(crowd(7.6), .3, .5), 2.9, -33); put(fade(noise(3.8, 500, 5200, .35), .6, .4), 6.75, -31)      # pluie douce
+put(fade(crowd(7.6), .3, .5), 2.9, -33); put(fade(noise(3.7, 500, 5200, .35), .6, .4), 6.8, -31)      # pluie douce
 put(fade(noise(7, 110, 420), .3, .3), C[2], -37)                                                       # bureau calme
 put(fade(crowd(7.6), .3, .4), C[3] - .1, -31)
-put(fade(crowd(13), .3, .4), C[4] - .1, -34)
+put(fade(crowd(15.2), .3, .4), C[4] - .1, -34)
 put(fade(crowd(8.7), .3, .8), C[5] - .1, -26)
-cheer = crowd(2.6) * np.exp(-((tt(2.6) - .7) / .75) ** 2); put(cheer, C[5] - .1, -21); put(cheer, 44.0, -20)
-gasp = crowd(1.4) * np.exp(-((tt(1.4) - .45) / .3) ** 2); put(gasp, 14.85, -25); put(gasp, 23.0, -25)
+cheer = crowd(2.6) * np.exp(-((tt(2.6) - .7) / .75) ** 2); put(cheer, C[5] - .1, -21); put(cheer, 46.0, -20); put(cheer, 33.35, -25)
+gasp = crowd(1.4) * np.exp(-((tt(1.4) - .45) / .3) ** 2); put(gasp, 15.1, -25); put(gasp, 23.15, -25)
 # gestes
 for t in (C[1], C[2], C[3], C[4], C[5]): put(paper(), t - .27, -14)
-for t in (.05, 1.0, 1.7, 17.5, 19.37, 20.62, 22.27, 25.2, 26.83, 28.03, 38.95, 39.8, 40.2, 40.5): put(tap(), t + .04, -13)
-for t in (29.83, 32.43, 34.93): put(paper(), t - .15, -17); put(tap(), t + .1, -12)
-for t in (5.27, 14.9, 42.13): put(stamp(), t + .13, -11)
-put(whistle(.42), 2.56, -29); put(whistle(.5), 44.35, -29)
+for t in (.05, 1.0, 1.7, 17.82, 19.67, 20.92, 22.57, 25.25, 26.9, 28.0, 32.18, 41.23, 42.13, 42.53, 42.83): put(tap(), t + .04, -13)
+for t in (29.72, 35.01, 37.42): put(paper(), t - .15, -17); put(tap(), t + .1, -12)
+for i in range(8): put(tap(), 32.35 + i * .17, -21)                      # les pseudos défilent
+for t in (5.28, 15.09, 33.7, 44.19): put(stamp(), t + .11, -11)
+put(whistle(.42), 2.62, -29); put(whistle(.5), 46.4, -29)
 put(kick(), .92, -20); put(kick(), 1.84, -20)
 
 OUT = np.tanh(OUT * 1.4) / 1.4
