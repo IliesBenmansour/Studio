@@ -9,8 +9,8 @@ __pycache__/
 shots/
 .tools/
 
-# Vidéos : seules les sources sont suivies
-videos/**/*.mp4
+# Vidéos : les vidéos terminées (videos/*.mp4) sont suivies, pas les fichiers de travail
+videos/*/**/*.mp4
 videos/**/*.wav
 videos/**/*.png
 videos/**/frames/

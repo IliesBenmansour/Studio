@@ -29,3 +29,4 @@ Choix faits sans vous interrompre, toujours du côté le plus sûr.
 - **Série « Un club de foot pour 1 € »** : club inventé (AS Valbrume), donc aucun logo ni nom réel. Dessins en papier découpé faits pour nous. Le vote se fait en commentaire (A, B ou C), vous comptez les votes et l'épisode suivant suit le choix gagnant.
 - **Miniatures** : dans `videos/miniatures`, une image par vidéo, refaites par `python videos/miniatures.py`. L'essentiel tient au centre, car le profil TikTok coupe le haut et le bas.
 - **Buteur de l'épisode 1** : si A gagne, le buteur prend le pseudo d'une personne des commentaires, choisie par vous.
+- **GitHub** : dépôt privé `IliesBenmansour/Studio`. Les vidéos terminées et les miniatures y sont aussi, à votre demande. Les clés et les données de Studio n'y sont jamais.
