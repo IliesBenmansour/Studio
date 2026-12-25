@@ -50,8 +50,8 @@ else:
             list(ex.map(part, range(N)))
         (D / "parts.txt").write_text("".join(f"file 'part{k}.mp4'\n" for k in range(N)))
     src = ["-i", OUT] if son else ["-f", "concat", "-i", D / "parts.txt"]
-    fx = (f"[1]aresample=48000,loudnorm=I=-15:TP=-2:LRA=11,aresample=48000,adelay={round(LEAD * 1000)}[v];[v]asplit[a][k];[k]apad[k2];"
-          f"[2][k2]sidechaincompress=threshold=0.03:ratio=2.2:attack=60:release=400[b];[a][b]amix=2:normalize=0:duration=longest,apad,atrim=0:{TOTAL / FPS},alimiter=limit=0.84:level=0[m]")
+    fx = (f"[1]aresample=48000,loudnorm=I=-15:TP=-2:LRA=11,aresample=48000,aformat=channel_layouts=mono,adelay={round(LEAD * 1000)}:all=1,pan=stereo|c0=0.707*c0|c1=0.707*c0[v];[v]asplit[a][k];[k]apad[k2];"
+          f"[2][k2]sidechaincompress=threshold=0.03:ratio=2.2:attack=60:release=400[b];[a][b]amix=2:normalize=0:duration=longest,apad,atrim=0:{TOTAL / FPS},alimiter=limit=0.84:level=0,aresample=async=1:first_pts=0[m]")
     ff(*src, "-i", D / "voix.mp3", "-i", D / "ambiance.wav", "-filter_complex", fx, "-map", "0:v", "-map", "[m]", "-c:v", "copy", "-c:a", "aac", "-ac", 2, "-b:a", "192k", "-movflags", "+faststart", D / "nouveau.mp4")
     (D / "nouveau.mp4").replace(OUT)
     for n in [D / "parts.txt", *(D / f"part{k}.mp4" for k in range(N))]:
