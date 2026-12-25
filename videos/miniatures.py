@@ -1,4 +1,4 @@
-"""python miniatures.py : une miniature 1080x1920 par vidéo, dans videos/miniatures. L'essentiel tient dans le centre 3:4, montré sur le profil."""
+"""python miniatures.py : une miniature 1080x1920 par vidéo et la photo de profil, dans videos/miniatures. L'essentiel tient dans le centre 3:4, montré sur le profil."""
 import base64, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -11,12 +11,15 @@ CLUB = """()=>{const t=2.35;g.setTransform(1,0,0,1,0,0);g.save();g.translate(540
 LUNE = """()=>{const o=out;layer(L1,0,2.4);o.setTransform(1,0,0,1,0,0);o.filter='none';o.globalAlpha=1;o.fillStyle='#0a1530';o.fillRect(0,0,W,H);o.drawImage(L1.canvas,-62,0,W+124,H+220);
  o.textAlign='center';o.lineJoin='round';[['ET SI LA LUNE',1110,132,'#fff'],['DISPARAISSAIT ?',1262,118,'#ffd257']].forEach(([s,y,z,c])=>{o.font=`900 ${z}px Geist`;o.lineWidth=34;o.strokeStyle='#040918';o.strokeText(s,540,y);o.fillStyle=c;o.fillText(s,540,y)});
  return document.getElementById('c').toDataURL('image/jpeg',.94).slice(23)}"""
+PROFIL = """()=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;pap(Q(-60,-60,1200,1200),YEL,{sh:0,t:FE,rim:0});crest(540,496,3.35,0);
+ const o=document.createElement('canvas');o.width=o.height=1080;o.getContext('2d').drawImage(document.getElementById('c'),0,0);return o.toDataURL('image/jpeg',.95).slice(23)}"""
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", args=["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"])
     def shot(page, setup, args, js, nom):
         pg = b.new_page(); pg.on("pageerror", lambda e: print("ERREUR", e)); pg.goto((D / page).as_uri()); pg.evaluate(setup, args)
-        (D / "miniatures" / nom).write_bytes(base64.b64decode(pg.evaluate(js)))
+        (D / "miniatures" / nom).write_bytes(base64.b64decode(pg.evaluate(js))); pg.close()
     T = json.loads((D / "club/temps.json").read_text(encoding="utf-8"))
     shot("club/scenes.html", "([f,t])=>setup(f,t)", [F, T], CLUB, "Un club de foot pour 1 euro - episode 1.jpg")
+    shot("club/scenes.html", "([f,t])=>setup(f,t)", [F, T], PROFIL, "Photo de profil - AS Valbrume.jpg")
     tl = [{"at": 0, "dur": 3.9, "lead": .2, "words": [{"t": 0, "s": "Et"}]}]
     shot("lune/scenes.html", "([a,b,c])=>setup(a,b,c)", [tl, F, (D / "lune/decors.glsl").read_text(encoding="utf-8")], LUNE, "Et si la Lune disparaissait.jpg")
